@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriBook — Tu diario amigable de comidas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Fraunces"', 'serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FFFDFB',
+              100: '#FDF8F5',
+              200: '#F7EFEA',
+            },
+            blush: {
+              50: '#FFF5F7',
+              100: '#FDE8ED',
+              200: '#FAD1DC',
+              300: '#F5AFC2',
+              400: '#EB86A2',
+              500: '#DC6486',
+              600: '#BE486A',
+            },
+            sage: {
+              50: '#F3F8F5',
+              100: '#E3EFE8',
+              200: '#C6DFD1',
+              300: '#9FC6B2',
+              400: '#74A88E',
+              500: '#53896F',
+              600: '#3F6D57',
+              700: '#335746',
+            }
+          },
+          boxShadow: {
+            'soft': '0 10px 30px -10px rgba(83, 137, 111, 0.12)',
+            'blush': '0 10px 25px -8px rgba(220, 100, 134, 0.22)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #FDF8F5;
+      color: #2E3A34;
+    }
+    .blob-shape {
+      border-radius: 62% 38% 46% 54% / 60% 44% 56% 40%;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FDF8F5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C6DFD1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9FC6B2;
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-card {
+      animation: fadeSlideIn 0.3s ease-out forwards;
+    }
+    @keyframes pulseSave {
+      0% { transform: scale(0.96); }
+      50% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .save-flash {
+      animation: pulseSave 0.35s ease-out;
+    }
+    .pdf-no-break {
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-blush-200 selection:text-sage-700">
+
+  <!-- Barra de navegación limpia (sin botones de acción) -->
+  <nav class="sticky top-0 z-30 bg-cream-50/90 backdrop-blur-md border-b border-sage-100">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-blush-300 to-sage-300 flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            <path d="M12 6c-2 0-3.5 1.5-3.5 3.5S10 13 12 13s3.5-1.5 3.5-3.5S14 6 12 6z"/>
+          </svg>
+        </div>
+        <span class="font-serif text-xl font-bold tracking-tight text-sage-700">Nutri<span class="text-blush-500">Book</span></span>
+      </a>
+
+      <!-- Indicador en tiempo real de guardado automático -->
+      <div id="autoSaveBadge" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sage-50 border border-sage-200 text-xs font-medium text-sage-700 transition-all">
+        <span id="autoSaveDot" class="w-2 h-2 rounded-full bg-sage-500"></span>
+        <span id="autoSaveText">Guardado automáticamente</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero / Landing Header -->
+  <header class="relative overflow-hidden pt-8 pb-6 sm:pt-10 sm:pb-8">
+    <div class="pointer-events-none absolute -top-24 -left-24 w-72 h-72 bg-blush-100/70 blob-shape blur-2xl"></div>
+    <div class="pointer-events-none absolute top-6 -right-20 w-80 h-80 bg-sage-100/80 blob-shape blur-2xl"></div>
+
+    <div class="relative max-w-5xl mx-auto px-4 sm:px-6 text-center">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blush-50 border border-blush-200 text-blush-600 text-xs font-semibold mb-3">
+        <span>🌸 Tu espacio diario de bienestar</span>
+      </div>
+      <h1 class="font-serif text-3xl sm:text-4xl lg:text-5xl font-bold text-sage-700 tracking-tight leading-tight max-w-2xl mx-auto">
+        Anota tus comidas con calma, <span class="text-blush-500">hora a hora</span>
+      </h1>
+      <p class="mt-3 text-sm sm:text-base text-sage-600/90 max-w-xl mx-auto leading-relaxed">
+        Cada día comienza con una hoja nueva mientras tu historial queda guardado. Registra platos, bebidas y fotos, y descarga tu PDF diario o semanal en A4 cuando quieras.
+      </p>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main id="app-registro" class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pb-16">
+
+    <!-- Navegador de Fecha (se renueva cada día y conserva el historial) -->
+    <section class="bg-white rounded-3xl p-4 sm:p-5 shadow-soft border border-sage-100 mb-6">
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
+          <button id="prevDayBtn" type="button" title="Día anterior" class="w-10 h-10 rounded-2xl bg-sage-50 hover:bg-sage-100 text-sage-700 flex items-center justify-center transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+
+          <div class="text-center sm:text-left px-2">
+            <div class="flex items-center justify-center sm:justify-start gap-2">
+              <span id="dayRelativeBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blush-100 text-blush-600">Hoy</span>
+              <span id="weekRangeLabel" class="text-[11px] font-medium text-sage-500"></span>
+            </div>
+            <h2 id="currentDateLabel" class="font-serif text-lg sm:text-xl font-bold text-sage-700 capitalize mt-0.5">
+              Cargando fecha...
+            </h2>
+          </div>
+
+          <button id="nextDayBtn" type="button" title="Día siguiente" class="w-10 h-10 rounded-2xl bg-sage-50 hover:bg-sage-100 text-sage-700 flex items-center justify-center transition cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+          <button id="todayBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-blush-50 hover:bg-blush-100 text-blush-600 border border-blush-200 transition cursor-pointer">
+            Ir a hoy
+          </button>
+          <label class="relative flex items-center gap-2 px-3.5 py-2 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200 text-xs font-semibold cursor-pointer transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sage-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+            <span>Elegir día</span>
+            <input type="date" id="datePickerInput" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Barra de resumen diario -->
+      <div class="mt-4 pt-4 border-t border-cream-200 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-cream-100 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-medium text-sage-500 uppercase tracking-wider">Comidas del día</p>
+            <p id="statTotalMeals" class="text-lg font-bold text-sage-700 mt-0.5">0</p>
+          </div>
+          <span class="text-xl">🥗</span>
+        </div>
+
+        <div class="bg-blush-50/70 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-medium text-blush-500 uppercase tracking-wider">Momentos clave</p>
+            <p id="statMainMeals" class="text-lg font-bold text-blush-600 mt-0.5">0 / 4</p>
+          </div>
+          <span class="text-xl">🌷</span>
+        </div>
+
+        <div class="col-span-2 bg-sage-50/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-medium text-sage-600 uppercase tracking-wider">Vasos de agua hoy</p>
+            <div id="waterGlassesContainer" class="flex items-center gap-1.5 mt-1"></div>
+          </div>
+          <span id="waterCountLabel" class="text-xs font-bold text-sage-600 bg-white px-2.5 py-1 rounded-full border border-sage-200">0 / 8</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grid Principal: Formulario + Lista del Día -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Columna Izquierda: Formulario de carga (5 cols) -->
+      <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 shadow-soft border border-blush-100">
+        <div class="flex items-center justify-between mb-4">
+          <h3 id="formTitle" class="font-serif text-xl font-bold text-sage-700">Anotar comida</h3>
+          <button id="cancelEditBtn" type="button" class="hidden text-xs font-semibold text-blush-500 hover:text-blush-600 underline cursor-pointer">
+            Cancelar edición
+          </button>
+        </div>
+
+        <form id="mealForm" class="space-y-4">
+          <input type="hidden" id="editingMealId" value="" />
+
+          <!-- Selector de Tipo de Comida -->
+          <div>
+            <label class="block text-xs font-semibold text-sage-600 mb-2">¿Qué momento del día es?</label>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="mealTypeSelector">
+              <button type="button" data-type="desayuno" class="meal-type-btn active flex items-center gap-2 px-3 py-2.5 rounded-2xl border text-xs font-semibold transition cursor-pointer">
+                <span>🥐</span> Desayuno
+              </button>
+              <button type="button" data-type="almuerzo" class="meal-type-btn flex items-center gap-2 px-3 py-2.5 rounded-2xl border text-xs font-semibold transition cursor-pointer">
+                <span>🥗</span> Almuerzo
+              </button>
+              <button type="button" data-type="merienda" class="meal-type-btn flex items-center gap-2 px-3 py-2.5 rounded-2xl border text-xs font-semibold transition cursor-pointer">
+                <span>🍵</span> Merienda
+              </button>
+              <button type="button" data-type="cena" class="meal-type-btn flex items-center gap-2 px-3 py-2.5 rounded-2xl border text-xs font-semibold transition cursor-pointer">
+                <span>🍲</span> Cena
+              </button>
+              <button type="button" data-type="snack" class="meal-type-btn col-span-2 sm:col-span-2 flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl border text-xs font-semibold transition cursor-pointer">
+                <span>🍓</span> Snack entre comidas
+              </button>
+            </div>
+          </div>
+
+          <!-- Hora de la comida -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="mealTime" class="block text-xs font-semibold text-sage-600">Hora</label>
+              <button type="button" id="setNowBtn" class="text-[11px] font-semibold text-blush-500 hover:text-blush-600 cursor-pointer">
+                Usar hora actual
+              </button>
+            </div>
+            <input
+              type="time"
+              id="mealTime"
+              required
+              class="w-full px-4 py-2.5 rounded-2xl bg-cream-100 border border-sage-200 text-sage-700 font-semibold text-sm focus:outline-none focus:ring-2 focus:ring-blush-300 focus:border-blush-300 transition"
+            />
+          </div>
+
+          <!-- Descripción de lo que comiste -->
+          <div>
+            <label for="mealTitle" class="block text-xs font-semibold text-sage-600 mb-1.5">¿Qué comiste?</label>
+            <input
+              type="text"
+              id="mealTitle"
+              required
+              placeholder="Ej: Tostadas integrales con palta y huevo"
+              class="w-full px-4 py-2.5 rounded-2xl bg-cream-100 border border-sage-200 text-sage-700 placeholder-sage-400 text-sm focus:outline-none focus:ring-2 focus:ring-blush-300 focus:border-blush-300 transition"
+            />
+          </div>
+
+          <!-- Bebida acompañante -->
+          <div>
+            <label for="mealDrink" class="block text-xs font-semibold text-sage-600 mb-1.5">
+              Bebida <span class="font-normal text-sage-400">(opcional)</span>
+            </label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm pointer-events-none">🥤</span>
+              <input
+                type="text"
+                id="mealDrink"
+                placeholder="Ej: Agua, café con leche, mate, jugo natural..."
+                class="w-full pl-9 pr-4 py-2.5 rounded-2xl bg-cream-100 border border-sage-200 text-sage-700 placeholder-sage-400 text-sm focus:outline-none focus:ring-2 focus:ring-blush-300 focus:border-blush-300 transition"
+              />
+            </div>
+            <!-- Sugerencias rápidas de bebida -->
+            <div class="flex flex-wrap gap-1.5 mt-2" id="drinkQuickChips">
+              <button type="button" data-drink="Agua" class="drink-chip px-2.5 py-1 rounded-full text-[11px] font-medium bg-sage-50 text-sage-600 hover:bg-sage-100 border border-sage-200 transition cursor-pointer">💧 Agua</button>
+              <button type="button" data-drink="Mate" class="drink-chip px-2.5 py-1 rounded-full text-[11px] font-medium bg-sage-50 text-sage-600 hover:bg-sage-100 border border-sage-200 transition cursor-pointer">🧉 Mate</button>
+              <button type="button" data-drink="Café con leche" class="drink-chip px-2.5 py-1 rounded-full text-[11px] font-medium bg-sage-50 text-sage-600 hover:bg-sage-100 border border-sage-200 transition cursor-pointer">☕ Café con leche</button>
+              <button type="button" data-drink="Té / Infusión" class="drink-chip px-2.5 py-1 rounded-full text-[11px] font-medium bg-sage-50 text-sage-600 hover:bg-sage-100 border border-sage-200 transition cursor-pointer">🍵 Té</button>
+              <button type="button" data-drink="Jugo natural" class="drink-chip px-2.5 py-1 rounded-full text-[11px] font-medium bg-sage-50 text-sage-600 hover:bg-sage-100 border border-sage-200 transition cursor-pointer">🍊 Jugo</button>
+            </div>
+          </div>
+
+          <!-- Foto opcional del plato -->
+          <div>
+            <label class="block text-xs font-semibold text-sage-600 mb-1.5">
+              Foto del plato <span class="font-normal text-sage-400">(opcional · se incluye en el PDF)</span>
+            </label>
+
+            <input type="file" id="mealPhotoInput" accept="image/*" class="hidden" />
+
+            <!-- Zona de carga vacía -->
+            <label for="mealPhotoInput" id="photoUploadDropzone" class="flex items-center justify-center gap-2.5 w-full px-4 py-3 rounded-2xl bg-blush-50/60 hover:bg-blush-50 border border-dashed border-blush-300 text-blush-600 text-xs font-semibold cursor-pointer transition">
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                <circle cx="12" cy="13" r="3"/>
+              </svg>
+              <span>Subir o tomar foto del plato</span>
+            </label>
+
+            <!-- Vista previa cuando hay foto seleccionada -->
+            <div id="photoPreviewBox" class="hidden relative mt-2 rounded-2xl overflow-hidden border border-sage-200 bg-cream-100">
+              <img id="photoPreviewImg" src="" alt="Vista previa del plato" class="w-full h-36 object-cover" />
+              <div class="absolute top-2 right-2 flex items-center gap-1.5">
+                <label for="mealPhotoInput" class="px-2.5 py-1 rounded-full bg-white/95 hover:bg-white text-sage-700 text-[11px] font-semibold shadow-sm cursor-pointer transition">
+                  Cambiar
+                </label>
+                <button type="button" id="removePhotoBtn" class="px-2.5 py-1 rounded-full bg-blush-500 hover:bg-blush-600 text-white text-[11px] font-semibold shadow-sm cursor-pointer transition">
+                  Quitar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Etiquetas rápidas -->
+          <div>
+            <label class="block text-xs font-semibold text-sage-600 mb-1.5">Sensación / Etiqueta <span class="font-normal text-sage-400">(opcional)</span></label>
+            <div class="flex flex-wrap gap-1.5" id="moodTags">
+              <button type="button" data-tag="Casero 🏡" class="tag-btn px-3 py-1 rounded-full text-xs font-medium bg-sage-50 text-sage-600 border border-sage-200 hover:bg-sage-100 transition cursor-pointer">Casero 🏡</button>
+              <button type="button" data-tag="Saludable 🌿" class="tag-btn px-3 py-1 rounded-full text-xs font-medium bg-sage-50 text-sage-600 border border-sage-200 hover:bg-sage-100 transition cursor-pointer">Saludable 🌿</button>
+              <button type="button" data-tag="Antojo 🍰" class="tag-btn px-3 py-1 rounded-full text-xs font-medium bg-blush-50 text-blush-600 border border-blush-200 hover:bg-blush-100 transition cursor-pointer">Antojo 🍰</button>
+              <button type="button" data-tag="Ligero 🍃" class="tag-btn px-3 py-1 rounded-full text-xs font-medium bg-sage-50 text-sage-600 border border-sage-200 hover:bg-sage-100 transition cursor-pointer">Ligero 🍃</button>
+              <button type="button" data-tag="Fuera de casa 🍽️" class="tag-btn px-3 py-1 rounded-full text-xs font-medium bg-blush-50 text-blush-600 border border-blush-200 hover:bg-blush-100 transition cursor-pointer">Fuera de casa 🍽️</button>
+            </div>
+          </div>
+
+          <!-- Notas adicionales -->
+          <div>
+            <label for="mealNotes" class="block text-xs font-semibold text-sage-600 mb-1.5">Notas <span class="font-normal text-sage-400">(opcional)</span></label>
+            <textarea
+              id="mealNotes"
+              rows="2"
+              placeholder="Ingredientes, cómo te sentiste o algún detalle..."
+              class="w-full px-4 py-2 rounded-2xl bg-cream-100 border border-sage-200 text-sage-700 placeholder-sage-400 text-sm focus:outline-none focus:ring-2 focus:ring-blush-300 focus:border-blush-300 transition resize-none"
+            ></textarea>
+          </div>
+
+          <button
+            type="submit"
+            id="submitBtn"
+            class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-blush-400 to-blush-500 hover:from-blush-500 hover:to-blush-600 text-white font-semibold text-sm shadow-blush transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span id="submitBtnText">Guardar en mi lista</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Columna Derecha: Lista cronológica del día (7 cols) -->
+      <div class="lg:col-span-7 space-y-4">
+
+        <!-- Cabecera de la lista + botones PDF A4 (Día y Semana) -->
+        <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-soft border border-sage-100">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-serif text-xl font-bold text-sage-700">Lista de comidas del día</h3>
+              <p class="text-xs text-sage-500 mt-0.5">Se guarda al instante y se renueva cada mañana</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="downloadDayPdfBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blush-500 hover:bg-blush-600 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span>PDF del día</span>
+              </button>
+
+              <button id="downloadWeekPdfBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+                <span>PDF de la semana</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filtros rápidos por momento del día -->
+          <div class="mt-3.5 pt-3.5 border-t border-cream-200 flex items-center gap-1.5 overflow-x-auto pb-1" id="filterPills">
+            <button type="button" data-filter="all" class="filter-pill active px-3 py-1 rounded-full text-xs font-semibold bg-sage-600 text-white transition cursor-pointer shrink-0">Todas</button>
+            <button type="button" data-filter="desayuno" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream-100 text-sage-600 hover:bg-sage-100 transition cursor-pointer shrink-0">🥐 Desayuno</button>
+            <button type="button" data-filter="almuerzo" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream-100 text-sage-600 hover:bg-sage-100 transition cursor-pointer shrink-0">🥗 Almuerzo</button>
+            <button type="button" data-filter="merienda" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream-100 text-sage-600 hover:bg-sage-100 transition cursor-pointer shrink-0">🍵 Merienda</button>
+            <button type="button" data-filter="cena" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream-100 text-sage-600 hover:bg-sage-100 transition cursor-pointer shrink-0">🍲 Cena</button>
+            <button type="button" data-filter="snack" class="filter-pill px-3 py-1 rounded-full text-xs font-semibold bg-cream-100 text-sage-600 hover:bg-sage-100 transition cursor-pointer shrink-0">🍓 Snacks</button>
+          </div>
+        </div>
+
+        <!-- Contenedor de Lista de Comidas -->
+        <div id="mealsTimeline" class="space-y-3"></div>
+
+        <!-- Estado vacío -->
+        <div id="emptyState" class="hidden bg-white rounded-3xl p-8 sm:p-10 text-center border border-dashed border-sage-200">
+          <div class="w-16 h-16 mx-auto rounded-full bg-gradient-to-br from-blush-100 to-sage-100 flex items-center justify-center text-3xl mb-3">
+            🥑
+          </div>
+          <h4 class="font-serif text-lg font-bold text-sage-700">Lista limpia para este día</h4>
+          <p class="text-sm text-sage-500 max-w-sm mx-auto mt-1">
+            Anota tu desayuno, almuerzo, merienda, cena o snacks. Todo se guarda automáticamente y queda listo para exportar en PDF.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal para ampliar foto del plato -->
+  <div id="photoLightbox" class="fixed inset-0 z-50 hidden bg-sage-700/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-lg w-full bg-white rounded-3xl p-3 shadow-2xl border border-blush-100">
+      <button id="closeLightboxBtn" type="button" class="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-blush-500 hover:bg-blush-600 text-white font-bold shadow-md flex items-center justify-center cursor-pointer">✕</button>
+      <img id="lightboxImg" src="" alt="Foto del plato" class="w-full max-h-[75vh] object-contain rounded-2xl bg-cream-100" />
+      <p id="lightboxCaption" class="text-center text-xs font-semibold text-sage-700 mt-2.5 pb-1"></p>
+    </div>
+  </div>
+
+  <!-- Toast de notificación -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-sage-700 text-white px-4 py-3 rounded-2xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+    <span id="toastIcon">✨</span>
+    <span id="toastMsg">Guardado</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-cream-50 border-t border-sage-100 py-6 text-center text-xs text-sage-500">
+    <p><strong class="font-serif text-sage-700">NutriBook</strong> · Tu registro diario y semanal de comidas en tonos rosa y verde salvia 🌿🌸</p>
+  </footer>
+
+  <!-- Contenedor oculto para renderizar el PDF A4 vertical antes de exportarlo -->
+  <div id="pdfRenderWrapper" style="position: fixed; left: -12000px; top: 0; width: 794px; z-index: -1;"></div>
+
+  <script>
+    // Configuración visual de cada momento del día
+    const MEAL_CONFIG = {
+      desayuno: {
+        label: 'Desayuno',
+        emoji: '🥐',
+        badgeBg: 'bg-blush-100 text-blush-600 border-blush-200',
+        dotColor: 'bg-blush-400',
+        pdfBg: '#FDE8ED',
+        pdfText: '#BE486A',
+        pdfBorder: '#FAD1DC',
+        isMain: true
+      },
+      almuerzo: {
+        label: 'Almuerzo',
+        emoji: '🥗',
+        badgeBg: 'bg-sage-100 text-sage-700 border-sage-200',
+        dotColor: 'bg-sage-500',
+        pdfBg: '#E3EFE8',
+        pdfText: '#335746',
+        pdfBorder: '#C6DFD1',
+        isMain: true
+      },
+      merienda: {
+        label: 'Merienda',
+        emoji: '🍵',
+        badgeBg: 'bg-blush-50 text-blush-500 border-blush-200',
+        dotColor: 'bg-blush-300',
+        pdfBg: '#FFF5F7',
+        pdfText: '#DC6486',
+        pdfBorder: '#FAD1DC',
+        isMain: true
+      },
+      cena: {
+        label: 'Cena',
+        emoji: '🍲',
+        badgeBg: 'bg-sage-50 text-sage-600 border-sage-200',
+        dotColor: 'bg-sage-400',
+        pdfBg: '#F3F8F5',
+        pdfText: '#3F6D57',
+        pdfBorder: '#C6DFD1',
+        isMain: true
+      },
+      snack: {
+        label: 'Snack',
+        emoji: '🍓',
+        badgeBg: 'bg-cream-200 text-sage-700 border-sage-200',
+        dotColor: 'bg-blush-400',
+        pdfBg: '#F7EFEA',
+        pdfText: '#335746',
+        pdfBorder: '#E3EFE8',
+        isMain: false
+      }
+    };
+
+    const STORAGE_KEY = 'nutribook_v3_data';
+    const LEGACY_KEYS = ['nutribook_v2_data', 'nutribook_v1_data', 'nutrilog_v1_data'];
+
+    // Utilidades de fecha local (YYYY-MM-DD)
+    function formatDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getTodayKey() {
+      return formatDateKey(new Date());
+    }
+
+    function getCurrentTimeStr() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getWeekDates(baseDateKey) {
+      const base = parseDateKey(baseDateKey);
+      const dayOfWeek = base.getDay(); // 0 = domingo, 1 = lunes...
+      const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(base);
+      monday.setDate(base.getDate() + diffToMonday);
+
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        days.push({
+          key: formatDateKey(d),
+          date: d,
+          dayName: d.toLocaleDateString('es-ES', { weekday: 'long' }),
+          shortDate: d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }),
+          fullDate: d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+        });
+      }
+      return days;
+    }
+
+    // Estado global
+    let selectedDate = getTodayKey();
+    let lastKnownToday = getTodayKey();
+    let selectedType = 'desayuno';
+    let selectedTags = new Set();
+    let currentPhotoDataUrl = '';
+    let activeFilter = 'all';
+    let appData = loadInitialData();
+
+    function loadInitialData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && parsed.days) return parsed;
+        }
+        // Migrar datos de versiones previas si existen
+        for (const oldKey of LEGACY_KEYS) {
+          const legacyRaw = localStorage.getItem(oldKey);
+          if (legacyRaw) {
+            const legacyParsed = JSON.parse(legacyRaw);
+            if (legacyParsed && legacyParsed.days) {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(legacyParsed));
+              return legacyParsed;
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('No se pudo leer localStorage:', e);
+      }
+      return { days: {} };
+    }
+
+    function persistData(showFlash = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        console.warn('Error al guardar en localStorage:', e);
+        showToast('Memoria del navegador llena; prueba subir fotos más ligeras', '⚠️');
+        return;
+      }
+
+      if (showFlash) {
+        const badge = document.getElementById('autoSaveBadge');
+        const text = document.getElementById('autoSaveText');
+        const nowStr = getCurrentTimeStr();
+        text.textContent = `Guardado · ${nowStr}`;
+        badge.classList.remove('save-flash', 'bg-sage-50', 'border-sage-200');
+        void badge.offsetWidth;
+        badge.classList.add('save-flash', 'bg-sage-100', 'border-sage-300');
+        setTimeout(() => {
+          badge.classList.remove('bg-sage-100', 'border-sage-300');
+          badge.classList.add('bg-sage-50', 'border-sage-200');
+        }, 1200);
+      }
+    }
+
+    function getDayRecord(dateKey) {
+      if (!appData.days[dateKey]) {
+        appData.days[dateKey] = { meals: [], water: 0 };
+      }
+      return appData.days[dateKey];
+    }
+
+    // Renovación automática al cambiar de día a medianoche o al volver a la pestaña
+    function checkDayRollover() {
+      const actualToday = getTodayKey();
+      if (actualToday !== lastKnownToday) {
+        const wasViewingPreviousToday = selectedDate === lastKnownToday;
+        lastKnownToday = actualToday;
+        if (wasViewingPreviousToday) {
+          selectedDate = actualToday;
+          resetForm();
+          renderAll();
+          showToast('¡Nuevo día! Lista renovada e historial guardado', '🌅');
+        }
+      }
+    }
+
+    setInterval(checkDayRollover, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkDayRollover();
+    });
+
+    // Elementos DOM
+    const currentDateLabel = document.getElementById('currentDateLabel');
+    const dayRelativeBadge = document.getElementById('dayRelativeBadge');
+    const weekRangeLabel = document.getElementById('weekRangeLabel');
+    const datePickerInput = document.getElementById('datePickerInput');
+    const mealsTimeline = document.getElementById('mealsTimeline');
+    const emptyState = document.getElementById('emptyState');
+    const mealForm = document.getElementById('mealForm');
+    const mealTimeInput = document.getElementById('mealTime');
+    const mealTitleInput = document.getElementById('mealTitle');
+    const mealDrinkInput = document.getElementById('mealDrink');
+    const mealNotesInput = document.getElementById('mealNotes');
+    const editingMealIdInput = document.getElementById('editingMealId');
+    const mealPhotoInput = document.getElementById('mealPhotoInput');
+    const photoUploadDropzone = document.getElementById('photoUploadDropzone');
+    const photoPreviewBox = document.getElementById('photoPreviewBox');
+    const photoPreviewImg = document.getElementById('photoPreviewImg');
+
+    // Compresión ligera de foto del plato para almacenamiento rápido y nitidez en PDF
+    function compressImageToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const MAX_SIZE = 540;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > height && width > MAX_SIZE) {
+              height = Math.round((height * MAX_SIZE) / width);
+              width = MAX_SIZE;
+            } else if (height > MAX_SIZE) {
+              width = Math.round((width * MAX_SIZE) / height);
+              height = MAX_SIZE;
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.78));
+          };
+          img.onerror = reject;
+          img.src = event.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function setPhotoPreview(dataUrl) {
+      currentPhotoDataUrl = dataUrl || '';
+      if (currentPhotoDataUrl) {
+        photoPreviewImg.src = currentPhotoDataUrl;
+        photoPreviewBox.classList.remove('hidden');
+        photoUploadDropzone.classList.add('hidden');
+      } else {
+        photoPreviewImg.src = '';
+        photoPreviewBox.classList.add('hidden');
+        photoUploadDropzone.classList.remove('hidden');
+        mealPhotoInput.value = '';
+      }
+    }
+
+    mealPhotoInput.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageToDataUrl(file);
+        setPhotoPreview(compressed);
+        showToast('Foto del plato lista', '📸');
+      } catch (err) {
+        console.error(err);
+        showToast('No se pudo procesar la imagen', '⚠️');
+      }
+    });
+
+    document.getElementById('removePhotoBtn').addEventListener('click', () => {
+      setPhotoPreview('');
+    });
+
+    // Lightbox para ver foto en grande
+    function openLightbox(src, caption) {
+      const lb = document.getElementById('photoLightbox');
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightboxCaption').textContent = caption || '';
+      lb.classList.remove('hidden');
+    }
+
+    document.getElementById('closeLightboxBtn').addEventListener('click', () => {
+      document.getElementById('photoLightbox').classList.add('hidden');
+    });
+    document.getElementById('photoLightbox').addEventListener('click', (e) => {
+      if (e.target.id === 'photoLightbox') {
+        document.getElementById('photoLightbox').classList.add('hidden');
+      }
+    });
+
+    // Toast visual
+    let toastTimeout;
+    function showToast(msg, icon = '✨') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[m]));
+    }
+
+    // Renderizar encabezado de fecha
+    function renderDateHeader() {
+      const dateObj = parseDateKey(selectedDate);
+      const formatted = dateObj.toLocaleDateString('es-ES', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      currentDateLabel.textContent = formatted;
+      datePickerInput.value = selectedDate;
+
+      const weekDays = getWeekDates(selectedDate);
+      weekRangeLabel.textContent = `Semana ${weekDays[0].shortDate} – ${weekDays[6].shortDate}`;
+
+      const todayStr = getTodayKey();
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+
+      if (selectedDate === todayStr) {
+        dayRelativeBadge.textContent = 'Hoy';
+        dayRelativeBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blush-100 text-blush-600';
+      } else if (selectedDate === formatDateKey(yesterday)) {
+        dayRelativeBadge.textContent = 'Ayer';
+        dayRelativeBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sage-100 text-sage-700';
+      } else if (selectedDate === formatDateKey(tomorrow)) {
+        dayRelativeBadge.textContent = 'Mañana';
+        dayRelativeBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sage-100 text-sage-700';
+      } else {
+        dayRelativeBadge.textContent = 'Historial';
+        dayRelativeBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-cream-200 text-sage-600';
+      }
+    }
+
+    // Renderizar estadísticas e hidratación
+    function renderStatsAndWater() {
+      const record = getDayRecord(selectedDate);
+      const meals = record.meals || [];
+
+      document.getElementById('statTotalMeals').textContent = meals.length;
+
+      const mainTypesCovered = new Set(
+        meals.filter(m => MEAL_CONFIG[m.type]?.isMain).map(m => m.type)
+      );
+      document.getElementById('statMainMeals').textContent = `${mainTypesCovered.size} / 4`;
+
+      const waterContainer = document.getElementById('waterGlassesContainer');
+      waterContainer.innerHTML = '';
+      const currentWater = record.water || 0;
+      document.getElementById('waterCountLabel').textContent = `${currentWater} / 8`;
+
+      for (let i = 1; i <= 8; i++) {
+        const filled = i <= currentWater;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = `${i} ${i === 1 ? 'vaso' : 'vasos'} de agua`;
+        btn.className = `w-6 h-6 rounded-lg flex items-center justify-center text-xs transition cursor-pointer ${
+          filled
+            ? 'bg-sage-400 text-white shadow-xs scale-105'
+            : 'bg-white text-sage-300 border border-sage-200 hover:border-sage-400'
+        }`;
+        btn.innerHTML = '💧';
+        btn.addEventListener('click', () => {
+          record.water = record.water === i ? i - 1 : i;
+          persistData(true);
+          renderStatsAndWater();
+        });
+        waterContainer.appendChild(btn);
+      }
+    }
+
+    // Renderizar lista de comidas ordenada cronológicamente
+    function renderMealsList() {
+      const record = getDayRecord(selectedDate);
+      let meals = [...(record.meals || [])];
+
+      meals.sort((a, b) => a.time.localeCompare(b.time));
+
+      if (activeFilter !== 'all') {
+        meals = meals.filter(m => m.type === activeFilter);
+      }
+
+      mealsTimeline.innerHTML = '';
+
+      if (meals.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      meals.forEach(meal => {
+        const cfg = MEAL_CONFIG[meal.type] || MEAL_CONFIG.snack;
+        const card = document.createElement('article');
+        card.className = 'animate-card bg-white rounded-3xl p-4 sm:p-5 shadow-soft border border-sage-100 hover:border-blush-200 transition group';
+
+        const tagsHtml = (meal.tags && meal.tags.length > 0)
+          ? `<div class="flex flex-wrap gap-1.5 mt-2.5">
+              ${meal.tags.map(t => `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-cream-100 text-sage-600 border border-sage-100">${escapeHtml(t)}</span>`).join('')}
+            </div>`
+          : '';
+
+        const drinkHtml = meal.drink
+          ? `<div class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage-50 border border-sage-200/80 text-xs font-medium text-sage-700">
+              <span>🥤</span>
+              <span>${escapeHtml(meal.drink)}</span>
+            </div>`
+          : '';
+
+        const notesHtml = meal.notes
+          ? `<p class="mt-2 text-xs text-sage-600/90 bg-cream-100/80 rounded-xl px-3 py-2 leading-relaxed">${escapeHtml(meal.notes)}</p>`
+          : '';
+
+        const photoHtml = meal.photo
+          ? `<button type="button" class="photo-zoom-btn shrink-0 w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-sage-200 shadow-xs hover:scale-[1.03] transition cursor-pointer" title="Ver foto en grande">
+              <img src="${meal.photo}" alt="${escapeHtml(meal.title)}" class="w-full h-full object-cover" />
+            </button>`
+          : '';
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3.5 flex-1 min-w-0">
+              <!-- Hora destacada -->
+              <div class="flex flex-col items-center shrink-0">
+                <span class="px-2.5 py-1 rounded-xl bg-sage-50 border border-sage-200 text-sage-700 font-bold text-xs tracking-tight">
+                  ${escapeHtml(meal.time)}
+                </span>
+                <span class="w-2 h-2 rounded-full ${cfg.dotColor} mt-2"></span>
+              </div>
+
+              <!-- Contenido -->
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cfg.badgeBg}">
+                    <span>${cfg.emoji}</span> ${cfg.label}
+                  </span>
+                </div>
+                <h4 class="font-semibold text-sage-700 text-base mt-1.5 leading-snug break-words">
+                  ${escapeHtml(meal.title)}
+                </h4>
+                ${drinkHtml}
+                ${tagsHtml}
+                ${notesHtml}
+              </div>
+            </div>
+
+            <!-- Foto miniatura opcional + Acciones -->
+            <div class="flex items-start gap-2 shrink-0">
+              ${photoHtml}
+              <div class="flex flex-col sm:flex-row items-center gap-1 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                <button type="button" class="edit-btn p-2 rounded-xl text-sage-500 hover:text-sage-700 hover:bg-sage-50 transition cursor-pointer" title="Editar comida">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                </button>
+                <button type="button" class="delete-btn p-2 rounded-xl text-blush-400 hover:text-blush-600 hover:bg-blush-50 transition cursor-pointer" title="Eliminar comida">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        if (meal.photo) {
+          card.querySelector('.photo-zoom-btn').addEventListener('click', () => {
+            openLightbox(meal.photo, `${cfg.label} (${meal.time}) · ${meal.title}`);
+          });
+        }
+        card.querySelector('.edit-btn').addEventListener('click', () => startEditMeal(meal));
+        card.querySelector('.delete-btn').addEventListener('click', () => deleteMeal(meal.id));
+
+        mealsTimeline.appendChild(card);
+      });
+    }
+
+    // Selección de tipo de comida en el formulario
+    function updateMealTypeButtons() {
+      document.querySelectorAll('.meal-type-btn').forEach(btn => {
+        const isSelected = btn.dataset.type === selectedType;
+        if (isSelected) {
+          btn.className = btn.className.replace(/bg-\S+|text-\S+|border-\S+/g, '').trim();
+          btn.classList.add('bg-blush-500', 'text-white', 'border-blush-500', 'shadow-xs');
+        } else {
+          btn.className = btn.className.replace(/bg-\S+|text-\S+|border-\S+|shadow-xs/g, '').trim();
+          btn.classList.add('bg-cream-100', 'text-sage-700', 'border-sage-200', 'hover:bg-blush-50');
+        }
+      });
+    }
+
+    document.querySelectorAll('.meal-type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedType = btn.dataset.type;
+        updateMealTypeButtons();
+      });
+    });
+
+    // Sugerencias rápidas de bebida
+    document.querySelectorAll('.drink-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        mealDrinkInput.value = chip.dataset.drink;
+        mealDrinkInput.focus();
+      });
+    });
+
+    // Selección de etiquetas
+    function updateTagButtons() {
+      document.querySelectorAll('.tag-btn').forEach(btn => {
+        const tag = btn.dataset.tag;
+        if (selectedTags.has(tag)) {
+          btn.classList.add('ring-2', 'ring-sage-500', 'font-bold');
+        } else {
+          btn.classList.remove('ring-2', 'ring-sage-500', 'font-bold');
+        }
+      });
+    }
+
+    document.querySelectorAll('.tag-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tag = btn.dataset.tag;
+        if (selectedTags.has(tag)) {
+          selectedTags.delete(tag);
+        } else {
+          selectedTags.add(tag);
+        }
+        updateTagButtons();
+      });
+    });
+
+    // Guardar o actualizar comida al instante
+    mealForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = mealTitleInput.value.trim();
+      const time = mealTimeInput.value;
+      const drink = mealDrinkInput.value.trim();
+      const notes = mealNotesInput.value.trim();
+      const editingId = editingMealIdInput.value;
+
+      if (!title || !time) return;
+
+      const record = getDayRecord(selectedDate);
+
+      if (editingId) {
+        const idx = record.meals.findIndex(m => m.id === editingId);
+        if (idx !== -1) {
+          record.meals[idx] = {
+            ...record.meals[idx],
+            type: selectedType,
+            time,
+            title,
+            drink,
+            photo: currentPhotoDataUrl,
+            notes,
+            tags: Array.from(selectedTags)
+          };
+        }
+        showToast('Comida actualizada y guardada', '🌿');
+      } else {
+        record.meals.push({
+          id: 'meal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          type: selectedType,
+          time,
+          title,
+          drink,
+          photo: currentPhotoDataUrl,
+          notes,
+          tags: Array.from(selectedTags)
+        });
+        showToast('Comida guardada en tu lista', '🌸');
+      }
+
+      persistData(true);
+      resetForm();
+      renderAll();
+    });
+
+    function startEditMeal(meal) {
+      editingMealIdInput.value = meal.id;
+      selectedType = meal.type;
+      mealTimeInput.value = meal.time;
+      mealTitleInput.value = meal.title;
+      mealDrinkInput.value = meal.drink || '';
+      mealNotesInput.value = meal.notes || '';
+      selectedTags = new Set(meal.tags || []);
+      setPhotoPreview(meal.photo || '');
+
+      updateMealTypeButtons();
+      updateTagButtons();
+
+      document.getElementById('formTitle').textContent = 'Editar comida';
+      document.getElementById('submitBtnText').textContent = 'Actualizar comida';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+      mealForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function deleteMeal(id) {
+      const record = getDayRecord(selectedDate);
+      record.meals = record.meals.filter(m => m.id !== id);
+      persistData(true);
+      if (editingMealIdInput.value === id) resetForm();
+      renderAll();
+      showToast('Comida eliminada', '🍃');
+    }
+
+    function resetForm() {
+      editingMealIdInput.value = '';
+      mealTitleInput.value = '';
+      mealDrinkInput.value = '';
+      mealNotesInput.value = '';
+      selectedTags.clear();
+      setPhotoPreview('');
+      updateTagButtons();
+      mealTimeInput.value = getCurrentTimeStr();
+
+      document.getElementById('formTitle').textContent = 'Anotar comida';
+      document.getElementById('submitBtnText').textContent = 'Guardar en mi lista';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+    document.getElementById('setNowBtn').addEventListener('click', () => {
+      mealTimeInput.value = getCurrentTimeStr();
+    });
+
+    // Navegación entre fechas
+    function changeDateBy(days) {
+      const d = parseDateKey(selectedDate);
+      d.setDate(d.getDate() + days);
+      selectedDate = formatDateKey(d);
+      resetForm();
+      renderAll();
+    }
+
+    document.getElementById('prevDayBtn').addEventListener('click', () => changeDateBy(-1));
+    document.getElementById('nextDayBtn').addEventListener('click', () => changeDateBy(1));
+    document.getElementById('todayBtn').addEventListener('click', () => {
+      selectedDate = getTodayKey();
+      resetForm();
+      renderAll();
+    });
+    datePickerInput.addEventListener('change', (e) => {
+      if (e.target.value) {
+        selectedDate = e.target.value;
+        resetForm();
+        renderAll();
+      }
+    });
+
+    // Filtros por tipo
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        activeFilter = pill.dataset.filter;
+        document.querySelectorAll('.filter-pill').forEach(p => {
+          p.classList.remove('active', 'bg-sage-600', 'text-white');
+          p.classList.add('bg-cream-100', 'text-sage-600');
+        });
+        pill.classList.add('active', 'bg-sage-600', 'text-white');
+        pill.classList.remove('bg-cream-100', 'text-sage-600');
+        renderMealsList();
+      });
+    });
+
+    // =========================================================================
+    // GENERACIÓN DE PDF A4 VERTICAL (DIARIO Y SEMANAL CON EL MISMO DISEÑO WEB)
+    // =========================================================================
+
+    function buildMealCardPdfHtml(meal) {
+      const cfg = MEAL_CONFIG[meal.type] || MEAL_CONFIG.snack;
+      const tagsStr = (meal.tags && meal.tags.length > 0)
+        ? `<div style="margin-top: 6px; display: flex; flex-wrap: wrap; gap: 5px;">
+            ${meal.tags.map(t => `<span style="background: #FDF8F5; color: #3F6D57; border: 1px solid #E3EFE8; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600;">${escapeHtml(t)}</span>`).join('')}
+           </div>`
+        : '';
+
+      const drinkStr = meal.drink
+        ? `<div style="margin-top: 6px; display: inline-flex; align-items: center; gap: 5px; background: #F3F8F5; border: 1px solid #C6DFD1; color: #335746; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;">
+            <span>🥤</span><span>${escapeHtml(meal.drink)}</span>
+           </div>`
+        : '';
+
+      const notesStr = meal.notes
+        ? `<div style="margin-top: 6px; font-size: 11px; color: #53896F; background: #FDF8F5; border-radius: 10px; padding: 6px 10px; line-height: 1.4;">${escapeHtml(meal.notes)}</div>`
+        : '';
+
+      const photoStr = meal.photo
+        ? `<div style="flex-shrink: 0; width: 82px; height: 82px; border-radius: 14px; overflow: hidden; border: 1.5px solid #E3EFE8; background: #FDF8F5;">
+            <img src="${meal.photo}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+           </div>`
+        : '';
+
+      return `
+        <div class="pdf-no-break" style="background: #FFFFFF; border: 1px solid #E3EFE8; border-radius: 18px; padding: 13px 15px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; box-shadow: 0 3px 10px rgba(83, 137, 111, 0.05);">
+          <div style="display: flex; align-items: flex-start; gap: 12px; flex: 1; min-width: 0;">
+            <div style="background: #F3F8F5; border: 1px solid #C6DFD1; color: #335746; font-weight: 700; font-size: 12px; padding: 5px 10px; border-radius: 11px; white-space: nowrap;">
+              ${escapeHtml(meal.time)}
+            </div>
+            <div style="flex: 1; min-width: 0;">
+              <span style="display: inline-block; background: ${cfg.pdfBg}; color: ${cfg.pdfText}; border: 1px solid ${cfg.pdfBorder}; font-size: 10.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px;">
+                ${cfg.emoji} ${cfg.label}
+              </span>
+              <div style="font-size: 14px; font-weight: 700; color: #2E3A34; margin-top: 5px; line-height: 1.35;">
+                ${escapeHtml(meal.title)}
+              </div>
+              ${drinkStr}
+              ${tagsStr}
+              ${notesStr}
+            </div>
+          </div>
+          ${photoStr}
+        </div>
+      `;
+    }
+
+    function buildPdfHeaderHtml(subtitle, periodTitle, statsCardsHtml) {
+      return `
+        <div class="pdf-no-break" style="background: linear-gradient(135deg, #FFF5F7 0%, #F3F8F5 100%); border: 1.5px solid #FAD1DC; border-radius: 22px; padding: 20px 24px; margin-bottom: 18px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div style="width: 40px; height: 40px; border-radius: 14px; background: linear-gradient(135deg, #F5AFC2 0%, #9FC6B2 100%); display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-size: 20px;">
+                📖
+              </div>
+              <div>
+                <div style="font-family: 'Fraunces', serif; font-size: 24px; font-weight: 700; color: #335746; line-height: 1.1;">
+                  Nutri<span style="color: #DC6486;">Book</span>
+                </div>
+                <div style="font-size: 11.5px; color: #53896F; font-weight: 600; margin-top: 2px;">
+                  ${subtitle}
+                </div>
+              </div>
+            </div>
+            <div style="text-align: right;">
+              <div style="display: inline-block; background: #FDE8ED; color: #BE486A; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px;">
+                Registro personal
+              </div>
+              <div style="font-family: 'Fraunces', serif; font-size: 16px; font-weight: 700; color: #335746; text-transform: capitalize;">
+                ${periodTitle}
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #E3EFE8;">
+            ${statsCardsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function buildPdfFooterHtml() {
+      return `
+        <div class="pdf-no-break" style="margin-top: 22px; padding-top: 12px; border-top: 1px solid #E3EFE8; display: flex; justify-content: space-between; font-size: 10.5px; color: #74A88E;">
+          <span>Generado con <strong>NutriBook</strong> · Tu diario amigable de comidas</span>
+          <span>${new Date().toLocaleDateString('es-ES')}</span>
+        </div>
+      `;
+    }
+
+    async function exportHtmlToA4PortraitPdf(htmlContent, filename) {
+      const wrapper = document.getElementById('pdfRenderWrapper');
+      wrapper.innerHTML = `
+        <div id="pdfDocumentRoot" style="width: 794px; background: #FDF8F5; color: #2E3A34; font-family: 'Plus Jakarta Sans', sans-serif; padding: 28px 34px; box-sizing: border-box;">
+          ${htmlContent}
+        </div>
+      `;
+
+      const element = document.getElementById('pdfDocumentRoot');
+      // Esperar breve instante para asegurar decodificación de imágenes base64
+      await new Promise(resolve => setTimeout(resolve, 150));
+
+      const opt = {
+        margin: [6, 0, 6, 0],
+        filename,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#FDF8F5',
+          windowWidth: 794
+        },
+        jsPDF: {
+          unit: 'mm',
+          format: 'a4',
+          orientation: 'portrait'
+        },
+        pagebreak: { mode: ['css', 'legacy'] }
+      };
+
+      await html2pdf().set(opt).from(element).save();
+      wrapper.innerHTML = '';
+    }
+
+    // 1. Descargar PDF A4 Vertical del DÍA
+    document.getElementById('downloadDayPdfBtn').addEventListener('click', async () => {
+      const record = getDayRecord(selectedDate);
+      const meals = [...(record.meals || [])].sort((a, b) => a.time.localeCompare(b.time));
+
+      if (meals.length === 0) {
+        showToast('Anota al menos una comida hoy para descargar el PDF del día', '🌸');
+        return;
+      }
+
+      const btn = document.getElementById('downloadDayPdfBtn');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Generando PDF...</span>';
+
+      try {
+        const dateObj = parseDateKey(selectedDate);
+        const formattedDate = dateObj.toLocaleDateString('es-ES', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric'
+        });
+        const mainCovered = new Set(meals.filter(m => MEAL_CONFIG[m.type]?.isMain).map(m => m.type)).size;
+
+        const statsHtml = `
+          <div style="background: #FFFFFF; border-radius: 14px; padding: 9px 13px; border: 1px solid #E3EFE8;">
+            <div style="font-size: 10px; color: #74A88E; font-weight: 700; text-transform: uppercase;">Comidas registradas</div>
+            <div style="font-size: 16px; font-weight: 700; color: #335746; margin-top: 2px;">${meals.length}</div>
+          </div>
+          <div style="background: #FFFFFF; border-radius: 14px; padding: 9px 13px; border: 1px solid #FAD1DC;">
+            <div style="font-size: 10px; color: #DC6486; font-weight: 700; text-transform: uppercase;">Momentos principales</div>
+            <div style="font-size: 16px; font-weight: 700; color: #BE486A; margin-top: 2px;">${mainCovered} / 4</div>
+          </div>
+          <div style="background: #FFFFFF; border-radius: 14px; padding: 9px 13px; border: 1px solid #E3EFE8;">
+            <div style="font-size: 10px; color: #53896F; font-weight: 700; text-transform: uppercase;">Hidratación</div>
+            <div style="font-size: 16px; font-weight: 700; color: #3F6D57; margin-top: 2px;">💧 ${record.water || 0} / 8 vasos</div>
+          </div>
+        `;
+
+        const cardsHtml = meals.map(m => buildMealCardPdfHtml(m)).join('');
+
+        const fullHtml = `
+          ${buildPdfHeaderHtml('Resumen diario de alimentación', formattedDate, statsHtml)}
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            ${cardsHtml}
+          </div>
+          ${buildPdfFooterHtml()}
+        `;
+
+        await exportHtmlToA4PortraitPdf(fullHtml, `NutriBook_Dia_${selectedDate}.pdf`);
+        showToast('PDF del día descargado en A4', '📄');
+      } catch (err) {
+        console.error(err);
+        showToast('Hubo un problema al generar el PDF del día', '⚠️');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    });
+
+    // 2. Descargar PDF A4 Vertical de la SEMANA (mismas características visuales que el diario)
+    document.getElementById('downloadWeekPdfBtn').addEventListener('click', async () => {
+      const weekDays = getWeekDates(selectedDate);
+      const totalMealsInWeek = weekDays.reduce((acc, d) => acc + (getDayRecord(d.key).meals || []).length, 0);
+
+      if (totalMealsInWeek === 0) {
+        showToast('No hay comidas cargadas en esta semana para exportar', '🌸');
+        return;
+      }
+
+      const btn = document.getElementById('downloadWeekPdfBtn');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Generando PDF...</span>';
+
+      try {
+        const activeDaysCount = weekDays.filter(d => (getDayRecord(d.key).meals || []).length > 0).length;
+        const totalWater = weekDays.reduce((acc, d) => acc + (getDayRecord(d.key).water || 0), 0);
+
+        const statsHtml = `
+          <div style="background: #FFFFFF; border-radius: 14px; padding: 9px 13px; border: 1px solid #E3EFE8;">
+            <div style="font-size: 10px; color: #74A88E; font-weight: 700; text-transform: uppercase;">Comidas en la semana</div>
+            <div style="font-size: 16px; font-weight: 700; color: #335746; margin-top: 2px;">${totalMealsInWeek}</div>
+          </div>
+          <div style="background: #FFFFFF; border-radius: 14px; padding: 9px 13px; border: 1px solid #FAD1DC;">
+            <div style="font-size: 10px; color: #DC6486; font-weight: 700; text-transform: uppercase;">Días con registros</div>
+            <div style="font-size: 16px; font-weight: 700; color: #BE486A; margin-top: 2px;">${activeDaysCount} / 7 días</div>
+          </div>
+          <div style="background: #FFFFFF; border-radius: 14px; padding: 9px 13px; border: 1px solid #E3EFE8;">
+            <div style="font-size: 10px; color: #53896F; font-weight: 700; text-transform: uppercase;">Hidratación semanal</div>
+            <div style="font-size: 16px; font-weight: 700; color: #3F6D57; margin-top: 2px;">💧 ${totalWater} vasos</div>
+          </div>
+        `;
+
+        const daysSectionsHtml = weekDays.map(day => {
+          const rec = getDayRecord(day.key);
+          const sortedMeals = [...(rec.meals || [])].sort((a, b) => a.time.localeCompare(b.time));
+
+          const dayBodyHtml = sortedMeals.length > 0
+            ? `<div style="display: flex; flex-direction: column; gap: 9px;">
+                ${sortedMeals.map(m => buildMealCardPdfHtml(m)).join('')}
+               </div>`
+            : `<div style="background: #FFFFFF; border: 1px dashed #C6DFD1; border-radius: 14px; padding: 10px 14px; font-size: 11.5px; color: #74A88E;">
+                Sin comidas registradas en este día.
+               </div>`;
+
+          return `
+            <div style="margin-bottom: 18px;">
+              <div class="pdf-no-break" style="display: flex; align-items: center; justify-content: space-between; background: linear-gradient(90deg, #FDE8ED 0%, #E3EFE8 100%); border-radius: 14px; padding: 8px 14px; margin-bottom: 9px;">
+                <div style="font-family: 'Fraunces', serif; font-size: 14.5px; font-weight: 700; color: #335746; text-transform: capitalize;">
+                  ${day.fullDate}
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; color: #3F6D57;">
+                  <span>${sortedMeals.length} ${sortedMeals.length === 1 ? 'comida' : 'comidas'}</span>
+                  <span>·</span>
+                  <span>💧 ${rec.water || 0}/8</span>
+                </div>
+              </div>
+              ${dayBodyHtml}
+            </div>
+          `;
+        }).join('');
+
+        const weekLabel = `${weekDays[0].shortDate} al ${weekDays[6].shortDate}`;
+        const fullHtml = `
+          ${buildPdfHeaderHtml('Resumen semanal de alimentación (Lunes a Domingo)', weekLabel, statsHtml)}
+          <div>
+            ${daysSectionsHtml}
+          </div>
+          ${buildPdfFooterHtml()}
+        `;
+
+        await exportHtmlToA4PortraitPdf(fullHtml, `NutriBook_Semana_${weekDays[0].key}_al_${weekDays[6].key}.pdf`);
+        showToast('PDF semanal descargado en A4', '📅');
+      } catch (err) {
+        console.error(err);
+        showToast('Hubo un problema al generar el PDF semanal', '⚠️');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    });
+
+    // Renderizado general inicial
+    function renderAll() {
+      renderDateHeader();
+      renderStatsAndWater();
+      renderMealsList();
+    }
+
+    mealTimeInput.value = getCurrentTimeStr();
+    updateMealTypeButtons();
+    renderAll();
+  </script>
+</body>
+</html>
